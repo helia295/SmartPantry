@@ -501,14 +501,6 @@ def recommend_recipes(
         candidate_recipe_ids = [
             int(row.recipe_id) for row in candidate_rows if int(row.recipe_id) not in disliked_recipe_ids
         ]
-        if not candidate_recipe_ids:
-            return {
-                "page": page,
-                "page_size": page_size,
-                "total_results": 0,
-                "total_pages": 0,
-                "results": [],
-            }
     else:
         candidate_recipe_ids = [
             row[0]

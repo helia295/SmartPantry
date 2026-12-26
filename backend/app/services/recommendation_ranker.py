@@ -3,9 +3,12 @@ from __future__ import annotations
 import logging
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from app.core.config import get_settings
+
+if TYPE_CHECKING:
+    from xgboost import XGBClassifier
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +21,7 @@ def _resolve_model_path(raw_path: str) -> Path:
 
 
 @lru_cache(maxsize=1)
-def _load_xgboost_model():
+def _load_xgboost_model() -> XGBClassifier:
     settings = get_settings()
     model_path = _resolve_model_path(settings.recipe_ranker_model_path)
     if not model_path.exists():

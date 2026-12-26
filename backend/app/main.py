@@ -1,10 +1,12 @@
 import asyncio
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import logging
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from starlette.middleware.base import RequestResponseEndpoint
 
 from app.api import auth, detections, health, images, inventory, recipes
 from app.core.config import get_settings
@@ -16,7 +18,7 @@ from app.services.images import cleanup_expired_images_with_own_session
 logger = logging.getLogger(__name__)
 
 
-async def image_retention_worker(interval_seconds: int, batch_limit: int, stop_event: asyncio.Event):
+async def image_retention_worker(interval_seconds: int, batch_limit: int, stop_event: asyncio.Event) -> None:
     while True:
         deleted_count = await asyncio.to_thread(
             cleanup_expired_images_with_own_session,
@@ -34,7 +36,7 @@ async def image_retention_worker(interval_seconds: int, batch_limit: int, stop_e
 
 ### This function defines the lifespan of the FastAPI application, including startup and shutdown events.
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
 
     for warning in settings.deployment_warnings():
@@ -90,7 +92,7 @@ def create_app() -> FastAPI:
     )
 
     @app.middleware("http")
-    async def rate_limit_middleware(request: Request, call_next):
+    async def rate_limit_middleware(request: Request, call_next: RequestResponseEndpoint) -> Response:
         limiter = app.state.rate_limiter
         limit_result = limiter.check(request)
         if limit_result is not None:

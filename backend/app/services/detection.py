@@ -6,9 +6,13 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.core.config import get_settings
+
+if TYPE_CHECKING:
+    from PIL.Image import Image as PillowImage
+    from ultralytics import YOLO
 
 
 logger = logging.getLogger(__name__)
@@ -80,7 +84,7 @@ def run_detection(image_bytes: bytes, original_filename: str) -> tuple[list[dict
 
 
 @lru_cache(maxsize=2)
-def _load_yolo_model(model_name: str):
+def _load_yolo_model(model_name: str) -> YOLO:
     os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp/Ultralytics")
     from ultralytics import YOLO
 
@@ -97,7 +101,7 @@ def preload_detection_backend() -> None:
     _load_yolo_model(settings.yolo_model_name)
 
 
-def _open_image_for_detection(image_bytes: bytes):
+def _open_image_for_detection(image_bytes: bytes) -> PillowImage:
     try:
         from PIL import Image
     except ImportError as exc:
@@ -106,7 +110,7 @@ def _open_image_for_detection(image_bytes: bytes):
     return Image.open(io.BytesIO(image_bytes)).convert("RGB")
 
 
-def _prepare_image_for_detection(image, max_image_dim: int):
+def _prepare_image_for_detection(image: PillowImage, max_image_dim: int) -> PillowImage:
     if max_image_dim > 0:
         image.thumbnail((max_image_dim, max_image_dim))
     return image

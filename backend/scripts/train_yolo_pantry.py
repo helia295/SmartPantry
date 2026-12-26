@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 
 
 PRESETS: dict[str, dict[str, Any]] = {
@@ -124,7 +124,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def resolve_args(args: argparse.Namespace, settings) -> argparse.Namespace:
+def resolve_args(args: argparse.Namespace, settings: Settings) -> argparse.Namespace:
     merged = vars(args).copy()
     if args.preset:
         merged = {**PRESETS[args.preset], **{k: v for k, v in merged.items() if v is not None}}

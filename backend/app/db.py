@@ -1,6 +1,7 @@
 from typing import Generator
 
 from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
@@ -14,7 +15,7 @@ class Base(DeclarativeBase):
     """Base class for all ORM models."""
 
 
-def build_engine(database_url: str):
+def build_engine(database_url: str) -> Engine:
     engine_kwargs = {}
     if database_url.startswith("sqlite"):
         engine_kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}

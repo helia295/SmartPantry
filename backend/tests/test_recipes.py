@@ -913,7 +913,7 @@ async def test_disliked_recipes_are_excluded_from_recommendations(client: AsyncC
     add_inventory_item(user_id, "rice")
     add_inventory_item(user_id, "egg")
 
-    liked_recipe_id = seed_recipe(
+    seed_recipe(
         title="Rice Bowl",
         slug="rice-bowl",
         cuisine="Asian",
