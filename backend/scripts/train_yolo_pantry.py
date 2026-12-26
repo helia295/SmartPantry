@@ -7,6 +7,11 @@ from typing import Any
 
 from app.core.config import Settings, get_settings
 
+if __package__:
+    from ._ml_helpers import round_metric as _round
+else:
+    from _ml_helpers import round_metric as _round
+
 
 PRESETS: dict[str, dict[str, Any]] = {
     "smoke-cpu": {
@@ -148,15 +153,6 @@ def resolve_args(args: argparse.Namespace, settings: Settings) -> argparse.Names
     if merged.get("name") is None:
         merged["name"] = args.preset or "custom-run"
     return argparse.Namespace(**merged)
-
-
-def _round(value: Any, digits: int = 4) -> float | None:
-    if value is None:
-        return None
-    try:
-        return round(float(value), digits)
-    except (TypeError, ValueError):
-        return None
 
 
 def main() -> int:

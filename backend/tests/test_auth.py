@@ -1,10 +1,8 @@
-import uuid
-
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 
 from app.db import Base, engine, ensure_sqlite_schema_compatibility
-from app.main import app
+from tests.auth import unique_email
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -19,16 +17,6 @@ def create_test_tables():
     Base.metadata.create_all(bind=engine)
     ensure_sqlite_schema_compatibility()
     yield
-
-
-@pytest.fixture
-def client():
-    transport = ASGITransport(app=app)
-    return AsyncClient(transport=transport, base_url="http://test")
-
-
-def unique_email() -> str:
-    return f"user_{uuid.uuid4().hex}@example.com"
 
 
 @pytest.mark.asyncio

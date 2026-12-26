@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 
 
 TEST_ARTIFACTS_DIR = Path(tempfile.mkdtemp(prefix="smartpantry-tests-"))
@@ -35,3 +36,9 @@ def reset_rate_limiter():
     app.state.rate_limiter.clear()
     yield
     app.state.rate_limiter.clear()
+
+
+@pytest.fixture
+def client() -> AsyncClient:
+    transport = ASGITransport(app=app)
+    return AsyncClient(transport=transport, base_url="http://test")

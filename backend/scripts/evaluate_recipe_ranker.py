@@ -14,6 +14,11 @@ from app.services.ranking_modeling import (
     split_rows_by_context,
 )
 
+if __package__:
+    from ._ml_helpers import resolve_backend_path as _resolve
+else:
+    from _ml_helpers import resolve_backend_path as _resolve
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Evaluate the SmartPantry XGBoost recipe reranker.")
@@ -42,11 +47,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Which dataset split to evaluate.",
     )
     return parser
-
-
-def _resolve(path: Path) -> Path:
-    project_root = Path(__file__).resolve().parents[1]
-    return path if path.is_absolute() else project_root / path
 
 
 def main() -> int:

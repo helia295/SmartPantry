@@ -1,9 +1,8 @@
 import json
-import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 from typing import Optional
 
 import app.api.recipes as recipe_routes
@@ -12,7 +11,6 @@ import app.services.recipe_qa as recipe_qa_service
 import app.services.recommendation_ranker as recommendation_ranker_service
 from app.core.config import get_settings
 from app.db import Base, SessionLocal, engine, ensure_sqlite_schema_compatibility
-from app.main import app
 from app.models import (
     InventoryChangeLog,
     InventoryItem,
@@ -33,6 +31,7 @@ from app.services.ranking_modeling import evaluate_grouped_ranking, split_rows_b
 from app.services.recipe_assistant import build_recipe_assistant_response
 from app.schemas.assistant import RecipeAssistantUseUpRequest, RecipeQuestionAnswerRead, RecipeQuestionAnswerRequest
 from app.services.recipe_qa import build_recipe_question_answer
+from tests import auth
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -40,12 +39,6 @@ def create_test_tables():
     Base.metadata.create_all(bind=engine)
     ensure_sqlite_schema_compatibility()
     yield
-
-
-@pytest.fixture
-def client():
-    transport = ASGITransport(app=app)
-    return AsyncClient(transport=transport, base_url="http://test")
 
 
 @pytest.fixture(autouse=True)
@@ -67,27 +60,8 @@ def clear_recipe_tables():
         db.commit()
 
 
-def unique_email() -> str:
-    return f"user_{uuid.uuid4().hex}@example.com"
-
-
 async def register_and_login(client: AsyncClient) -> str:
-    email = unique_email()
-    password = "testpassword123"
-    display_name = "Recipe Tester"
-
-    register_res = await client.post(
-        "/auth/register",
-        json={"email": email, "display_name": display_name, "password": password},
-    )
-    assert register_res.status_code == 201
-
-    login_res = await client.post(
-        "/auth/login",
-        data={"username": email, "password": password},
-    )
-    assert login_res.status_code == 200
-    return login_res.json()["access_token"]
+    return await auth.register_and_login(client, display_name="Recipe Tester")
 
 
 def seed_recipe(
