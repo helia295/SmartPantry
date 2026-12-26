@@ -1,3 +1,5 @@
+### This file defines API endpoints for managing images in SmartAdd, i.e., listing, retrieving images, and uploading new.
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone

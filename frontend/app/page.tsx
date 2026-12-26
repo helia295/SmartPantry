@@ -7,7 +7,7 @@ import { useSlidingSession } from "./lib/session";
 
 const API_BASE =
   typeof window !== "undefined"
-    ? "/api/proxy"
+    ? "/api/proxy"      // browser talks to vercel on same origin, which forwards requests to backend
     : process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 type Health = { status: string; service: string } | null;

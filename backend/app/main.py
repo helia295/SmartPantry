@@ -32,6 +32,7 @@ async def image_retention_worker(interval_seconds: int, batch_limit: int, stop_e
             continue
 
 
+### This function defines the lifespan of the FastAPI application, including startup and shutdown events.
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings = get_settings()
@@ -68,7 +69,7 @@ async def lifespan(_: FastAPI):
             stop_event.set()
             await worker_task
 
-
+### This function creates the FastAPI application, sets up rate-limiting middleware, and includes API routers.
 def create_app() -> FastAPI:
     settings = get_settings()
 
