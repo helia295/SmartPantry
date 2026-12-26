@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { ChangeEvent, MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { getSupportedTimezones, isLikelyValidEmail } from "./lib/account";
+import { parseError } from "./lib/api";
+import { buildAllrecipesSearchUrl, displayRecipeSourceName } from "./lib/recipes";
 import { useSlidingSession } from "./lib/session";
 
 const API_BASE =
@@ -103,12 +106,6 @@ type RecipeQuestionAnswerResponse = {
   recipes: RecipeQuestionReference[];
 };
 
-type ApiValidationErrorDetail = {
-  loc?: Array<string | number>;
-  msg?: string;
-  type?: string;
-};
-
 function normalizeRecipeAssistantResponse(
   payload: Partial<RecipeAssistantResponse>
 ): RecipeAssistantResponse {
@@ -141,38 +138,6 @@ function normalizeRecipeQuestionResponse(
       : [],
     recipes: Array.isArray(payload.recipes) ? payload.recipes : [],
   };
-}
-
-function isLikelyValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
-function formatApiError(body: unknown): string {
-  if (!body || typeof body !== "object") return "Request failed";
-
-  const record = body as Record<string, unknown>;
-  if (typeof record.message === "string" && record.message.trim()) {
-    return record.message;
-  }
-  if (typeof record.detail === "string" && record.detail.trim()) {
-    return record.detail;
-  }
-  if (Array.isArray(record.detail)) {
-    const messages = record.detail
-      .map((item) => {
-        if (!item || typeof item !== "object") return null;
-        const detail = item as ApiValidationErrorDetail;
-        const location = Array.isArray(detail.loc) ? detail.loc.slice(1).join(" ") : "";
-        const message = detail.msg?.trim();
-        if (!message) return null;
-        return location ? `${location}: ${message}` : message;
-      })
-      .filter((value): value is string => Boolean(value));
-    if (messages.length > 0) {
-      return messages.join(". ");
-    }
-  }
-  return "Please review your input and try again.";
 }
 
 type AssistantIngredientOption = {
@@ -211,17 +176,6 @@ type DetectionProposal = {
   bbox_h?: number | null;
   source?: string | null;
   state: string;
-};
-
-type UploadResult = {
-  image: ImageRecord;
-  detection_session: {
-    id: number;
-    image_id: number;
-    user_id: number;
-    status: string;
-    model_version?: string | null;
-  };
 };
 
 type FilePick = {
@@ -323,47 +277,8 @@ const MANUAL_HINT_SUGGESTIONS = [
   "chicken",
 ];
 
-const FALLBACK_TIMEZONES = [
-  "UTC",
-  "America/New_York",
-  "America/Chicago",
-  "America/Denver",
-  "America/Los_Angeles",
-  "America/Phoenix",
-  "Pacific/Honolulu",
-  "Europe/London",
-  "Europe/Paris",
-  "Asia/Tokyo",
-  "Asia/Ho_Chi_Minh",
-  "Australia/Sydney",
-];
-
-function getSupportedTimezones(): string[] {
-  const supportedValuesOf = (
-    globalThis.Intl as unknown as { supportedValuesOf?: (key: "timeZone") => string[] }
-  ).supportedValuesOf;
-  if (supportedValuesOf) {
-    return supportedValuesOf("timeZone");
-  }
-  return FALLBACK_TIMEZONES;
-}
-
 function normalizeLabel(label: string): string {
   return label.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-function formatDate(isoValue?: string | null, timezone?: string): string {
-  if (!isoValue) return "N/A";
-  const hasTimezoneOffset = /[zZ]|[+\-]\d{2}:\d{2}$/.test(isoValue);
-  const normalizedIso = hasTimezoneOffset ? isoValue : `${isoValue}Z`;
-  const date = new Date(normalizedIso);
-  if (Number.isNaN(date.getTime())) return "N/A";
-
-  try {
-    return date.toLocaleString([], timezone ? { timeZone: timezone } : undefined);
-  } catch {
-    return date.toLocaleString();
-  }
 }
 
 function formatInventoryDate(isoValue?: string | null, timezone?: string): string {
@@ -389,15 +304,6 @@ function formatInventoryDate(isoValue?: string | null, timezone?: string): strin
       minute: "2-digit",
     });
   }
-}
-
-function buildAllrecipesSearchUrl(title: string): string {
-  return `https://www.allrecipes.com/search?q=${encodeURIComponent(title)}`;
-}
-
-function displayRecipeSourceName(sourceName?: string | null): string {
-  if (!sourceName || sourceName === "allrecipes-search") return "Allrecipes.com";
-  return sourceName;
 }
 
 function RecipeCardImage({ src, alt }: { src?: string | null; alt: string }) {
@@ -465,7 +371,7 @@ function getProposalStateLabel(state: string): string {
 }
 
 export default function Home() {
-  const [health, setHealth] = useState<Health>(null);
+  const [, setHealth] = useState<Health>(null);
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -733,15 +639,6 @@ export default function Home() {
       if (!section || prev.section === section) return null;
       return prev;
     });
-  }
-
-  async function parseError(res: Response): Promise<string> {
-    try {
-      const body = await res.json();
-      return formatApiError(body);
-    } catch {
-      return `Request failed (${res.status})`;
-    }
   }
 
   function authHeaders(contentType?: string): HeadersInit {
@@ -3108,7 +3005,7 @@ export default function Home() {
           )}
 
           <p className="tiny-text">
-            Recipe discovery data courtesy of the MIT-licensed Kaggle's AllRecipe Dataset, derived from AllRecipes.com content.
+            Recipe discovery data courtesy of the MIT-licensed Kaggle&apos;s AllRecipe Dataset, derived from AllRecipes.com content.
           </p>
 
           {renderSectionNotice("recipes")}

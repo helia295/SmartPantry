@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { buildAllrecipesSearchUrl, displayRecipeSourceName } from "../../lib/recipes";
 import { useSlidingSession } from "../../lib/session";
 
 const API_BASE = "/api/proxy";
@@ -30,15 +31,6 @@ type RecipeBookResponse = {
   available_tags: string[];
   results: RecipeSummary[];
 };
-
-function buildAllrecipesSearchUrl(title: string): string {
-  return `https://www.allrecipes.com/search?q=${encodeURIComponent(title)}`;
-}
-
-function displayRecipeSourceName(sourceName?: string | null): string {
-  if (!sourceName || sourceName === "allrecipes-search") return "Allrecipes.com";
-  return sourceName;
-}
 
 function RecipeCardImage({ src, alt }: { src?: string | null; alt: string }) {
   const [broken, setBroken] = useState(false);
