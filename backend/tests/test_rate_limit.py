@@ -2,7 +2,7 @@ import io
 import uuid
 
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 
 from app.core.config import get_settings
 from app.db import Base, engine, ensure_sqlite_schema_compatibility
@@ -14,12 +14,6 @@ def create_test_tables():
     Base.metadata.create_all(bind=engine)
     ensure_sqlite_schema_compatibility()
     yield
-
-
-@pytest.fixture
-def client():
-    transport = ASGITransport(app=app)
-    return AsyncClient(transport=transport, base_url="http://test")
 
 
 def unique_email() -> str:

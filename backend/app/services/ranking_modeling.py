@@ -5,7 +5,7 @@ import math
 import random
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Iterable
 
 from app.services.ranking_features import score_recipe_candidate_deterministically
 

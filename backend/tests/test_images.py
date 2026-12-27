@@ -1,16 +1,15 @@
 import shutil
-import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 
 from app.core.config import get_settings
 from app.db import Base, SessionLocal, engine, ensure_sqlite_schema_compatibility
-from app.main import app
 from app.models import Image, InventoryChangeLog
 from app.services.images import cleanup_expired_images_with_own_session
+from tests import auth
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -18,12 +17,6 @@ def create_test_tables():
     Base.metadata.create_all(bind=engine)
     ensure_sqlite_schema_compatibility()
     yield
-
-
-@pytest.fixture
-def client():
-    transport = ASGITransport(app=app)
-    return AsyncClient(transport=transport, base_url="http://test")
 
 
 @pytest.fixture(autouse=True)
@@ -53,26 +46,8 @@ def force_local_storage():
     shutil.rmtree(storage_dir, ignore_errors=True)
 
 
-def unique_email() -> str:
-    return f"user_{uuid.uuid4().hex}@example.com"
-
-
 async def register_and_login(client: AsyncClient) -> str:
-    email = unique_email()
-    password = "testpassword123"
-    display_name = "Image Tester"
-    register_res = await client.post(
-        "/auth/register",
-        json={"email": email, "display_name": display_name, "password": password},
-    )
-    assert register_res.status_code == 201
-
-    login_res = await client.post(
-        "/auth/login",
-        data={"username": email, "password": password},
-    )
-    assert login_res.status_code == 200
-    return login_res.json()["access_token"]
+    return await auth.register_and_login(client, display_name="Image Tester")
 
 
 @pytest.mark.asyncio

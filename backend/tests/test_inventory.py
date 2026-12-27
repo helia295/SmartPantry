@@ -1,10 +1,8 @@
-import uuid
-
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 
 from app.db import Base, engine, ensure_sqlite_schema_compatibility
-from app.main import app
+from tests import auth
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -14,34 +12,8 @@ def create_test_tables():
     yield
 
 
-@pytest.fixture
-def client():
-    transport = ASGITransport(app=app)
-    return AsyncClient(transport=transport, base_url="http://test")
-
-
-def unique_email() -> str:
-    return f"user_{uuid.uuid4().hex}@example.com"
-
-
 async def register_and_login(client: AsyncClient) -> str:
-    email = unique_email()
-    password = "testpassword123"
-    display_name = "Inventory Tester"
-
-    register_res = await client.post(
-        "/auth/register",
-        json={"email": email, "display_name": display_name, "password": password},
-    )
-    assert register_res.status_code == 201
-
-    login_res = await client.post(
-        "/auth/login",
-        data={"username": email, "password": password},
-    )
-    assert login_res.status_code == 200
-    token = login_res.json()["access_token"]
-    return token
+    return await auth.register_and_login(client, display_name="Inventory Tester")
 
 
 @pytest.mark.asyncio

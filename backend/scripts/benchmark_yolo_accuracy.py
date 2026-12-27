@@ -7,6 +7,11 @@ from typing import Any
 
 from app.core.config import get_settings
 
+if __package__:
+    from ._ml_helpers import round_metric as _round
+else:
+    from _ml_helpers import round_metric as _round
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -74,15 +79,6 @@ def parse_args() -> argparse.Namespace:
         help="Path to write the summarized metrics report",
     )
     return parser.parse_args()
-
-
-def _round(value: Any, digits: int = 4) -> float | None:
-    if value is None:
-        return None
-    try:
-        return round(float(value), digits)
-    except (TypeError, ValueError):
-        return None
 
 
 def _extract_scalar_metric(primary: Any, *fallbacks: Any) -> float | None:

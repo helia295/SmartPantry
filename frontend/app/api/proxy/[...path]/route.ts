@@ -1,3 +1,8 @@
+// This file implements a dynamic API route in Next.js that proxies requests to a backend server.
+
+// Vercel served over HTTPS, but EC2 served over HTTP --> mixed content issues.
+// This proxy helps forward requests to backend server.
+
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";

@@ -5,7 +5,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
+
+if __package__:
+    from ._ml_helpers import round_metric as _round
+else:
+    from _ml_helpers import round_metric as _round
 
 
 PRESETS: dict[str, dict[str, Any]] = {
@@ -124,7 +129,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def resolve_args(args: argparse.Namespace, settings) -> argparse.Namespace:
+def resolve_args(args: argparse.Namespace, settings: Settings) -> argparse.Namespace:
     merged = vars(args).copy()
     if args.preset:
         merged = {**PRESETS[args.preset], **{k: v for k, v in merged.items() if v is not None}}
@@ -148,15 +153,6 @@ def resolve_args(args: argparse.Namespace, settings) -> argparse.Namespace:
     if merged.get("name") is None:
         merged["name"] = args.preset or "custom-run"
     return argparse.Namespace(**merged)
-
-
-def _round(value: Any, digits: int = 4) -> float | None:
-    if value is None:
-        return None
-    try:
-        return round(float(value), digits)
-    except (TypeError, ValueError):
-        return None
 
 
 def main() -> int:
